@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"math/big"
 	"github.com/WerIstLuka/llg"
-	"golang.org/x/term"
 )
 
 var version string = "2.2.3"
@@ -42,7 +41,7 @@ func getArguments() ([]string, []string) {
 	var options []string = make([]string, 0, 5)
 	var numbers []string = make([]string, 0, 255)
 	//read input from pipe if it exists
-	if !term.IsTerminal(0) {
+	if llg.HasPipe() {
 		bytes, _ := io.ReadAll(os.Stdin)
 		lines := strings.Split((string(bytes)), "\n")
 		for i:=0; i<len(lines); i++ {
