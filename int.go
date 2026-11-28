@@ -2,23 +2,17 @@ package main
 
 import (
 	"fmt"
-	"os"
 	"io"
-	"strings"
+	"math/big"
+	"os"
 	"slices"
 	"strconv"
-	"math/big"
+	"strings"
+
 	"github.com/WerIstLuka/llg"
 )
 
-var version string = "2.2.3"
-
-// TODO
-// set width / word size
-// -w --width
-// int 0xff -Ob -a8 -s -w64
-// this outputs a 64 bit number
-// maybe hijack the code that aligns numbers to make this work
+var version string = "2.3.0"
 
 func help(){
 	fmt.Println(`Convert any base to any other
@@ -33,6 +27,7 @@ Options:
 	-l  use the same characters for bases below and above 36
 	-ax aligns output, X is an integer and aligns to the next highest multiple
 	-s  split output at multiples of the alignment, requires -ax
+	-w  set desired output width, errors when things don't fit
 	-h  show this Help text`)
 	os.Exit(0)
 }
@@ -118,18 +113,38 @@ func checkAlign(opt string, align *int, splitGotInt *bool) bool {
 		alignment, _ = strconv.ParseInt(opt[7:], 0, 32)
 	} else { return false }
 	if *align != 0 {
-		llg.PrintError("Align was given twice")
+		llg.PrintError("Align was given more than once")
 	}
 	if alignment == 0 {
 		*align = 1
 	} else {
+		if alignment < 0 {
+			llg.PrintError("Align can't be less than 0")
+		}
 		*splitGotInt = true
 		*align = int(alignment)
 	}
 	return true
 }
 
-func parser(options []string) (int, int64, bool, int, bool) {
+func checkWidth(opt string, width *int) bool {
+	var foundWidth int64 = 0
+	if opt[:2] == "-w" {
+		foundWidth, _ = strconv.ParseInt(opt[2:], 0, 32)
+	} else if len(opt) >= 7 && opt[:7] == "--width" {
+		foundWidth, _ = strconv.ParseInt(opt[7:], 0, 32)
+	} else { return false }
+	if *width != 0 {
+		llg.PrintError("Width was given more than once")
+	}
+	if foundWidth <= 0 {
+		llg.PrintError("Width can't be 0 or less")
+	}
+	*width = int(foundWidth)
+	return true
+}
+
+func parser(options []string) (int, int64, bool, int, bool, int) {
 	var gotInputBase bool = false
 	var gotOutputBase bool = false
 	var inputBase int64 = 0
@@ -138,17 +153,18 @@ func parser(options []string) (int, int64, bool, int, bool) {
 	var align int = 0
 	var split bool = false
 	var splitGotInt bool = false
+	var width int = 0
 	for i:=0; i<len(options); i++ {
 		option := options[i]
 		if len(option) < 2 {
 			llg.PrintError("Invalid option:", option)
 		}
-		if checkAlign(option, &align, &splitGotInt) {
-			continue
-		} else if gotInputBase && slices.Contains([]byte{'B', 'b', 'o', 'x'}, option[1]) {
-			llg.PrintError("Input base was given twice")
+		if checkAlign(option, &align, &splitGotInt) { continue }
+		if checkWidth(option, &width) { continue }
+		if gotInputBase && slices.Contains([]byte{'B', 'b', 'o', 'x'}, option[1]) {
+			llg.PrintError("Input base was given more than once")
 		} else if gotOutputBase && option[1] == 'O' {
-			llg.PrintError("Output base was given twice")
+			llg.PrintError("Output base was given more than once")
 		} else if len(option) == 2 && slices.Contains([]byte{'b', 'o', 'x'}, option[1]) {
 			inputBase = getInt(option, 1)
 			gotInputBase = true
@@ -183,11 +199,7 @@ func parser(options []string) (int, int64, bool, int, bool) {
 			llg.PrintError("Split needs align with an integer")
 		}
 	}
-	return int(inputBase), outputBase, forceLong, align, split
-}
-
-func errorOperationNotPossible(operation string) {
-	llg.PrintError("Operation not possible:", operation)
+	return int(inputBase), outputBase, forceLong, align, split, width
 }
 
 func searchDigits(longDigits bool, char byte) int {
@@ -271,8 +283,18 @@ func printSplit(num *string, size int, align *int) {
 	fmt.Println()
 }
 
-func printAligned(align *int, output *[]string, split *bool) {
-	var longest = llg.MaxStringLength(*output)
+func printAligned(align *int, output *[]string, split *bool, width int) {
+	var longest int = llg.MaxStringLength(*output)
+	if width != 0 {
+		if longest > width {
+			llg.PrintError("output can't fit into desired width")
+		}
+		longest = width
+		if *align == 0 { *align = 1 }
+		if width % *align != 0 {
+			llg.PrintError("Align is not a devisor of Width")
+		}
+	}
 	var outLength int = llg.NextMultipleInt(longest, *align)
 	var num string
 	var curSize int
@@ -291,7 +313,7 @@ func printAligned(align *int, output *[]string, split *bool) {
 func main() {
 	llg.GetDebug()
 	options, numbers := getArguments()
-	inputBase, outputBase, forceLong, align, split := parser(options)
+	inputBase, outputBase, forceLong, align, split, width := parser(options)
 	if len(numbers) == 0 {
 		fmt.Println("no input")
 		os.Exit(0)
@@ -300,11 +322,11 @@ func main() {
 	for i:=0; i<len(numbers); i++ {
 		convertedNumbers = append(convertedNumbers, convertNumbers(numbers[i], inputBase, outputBase, forceLong))
 	}
-	if align == 0 {
+	if align == 0 && width == 0 {
 		for i:=0; i<len(convertedNumbers); i++ {
 			fmt.Println(convertedNumbers[i])
 		}
 		os.Exit(0)
 	}
-	printAligned(&align, &convertedNumbers, &split)
+	printAligned(&align, &convertedNumbers, &split, width)
 }

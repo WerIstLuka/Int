@@ -37,9 +37,6 @@ test_int () {
 		echo "actual error:    $ERR"
 		(( failed_tests ++ ))
 		echo "--------end failed---------"
-		if [ $isDev ] && [ "$ERR" != "$3" ]; then
-			(( failed_tests -- ))
-		fi
 	fi
 }
 
@@ -75,6 +72,10 @@ test_int "0xFF -Ob -a5" "0011111111" ""
 test_int "0xFF -Ob -a4 -s" "1111 1111" ""
 test_int "0xFF 0b101 -Ob -a4 -s" $'1111 1111\n0000 0101' ""
 test_int "oxa" "" "[ERROR] Number oxa is not valid for base 10"
+test_int "5 -w3" "005" ""
+test_int "5 -w4 -a2 -s" "00 05" ""
+test_int "500 -w2" "" "[ERROR] output can't fit into desired width"
+test_int "-w-2" "" "[ERROR] Width can't be 0 or less"
 test_int_pipe 0b101 ""  5
 test_int_pipe "-x 10" "" 16
 test_int_pipe "-x -Ob" "20" 100000
