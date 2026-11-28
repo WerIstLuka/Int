@@ -12,7 +12,14 @@ import (
 	"golang.org/x/term"
 )
 
-var version string = "2.2.2"
+var version string = "2.2.3"
+
+// TODO
+// set width / word size
+// -w --width
+// int 0xff -Ob -a8 -s -w64
+// this outputs a 64 bit number
+// maybe hijack the code that aligns numbers to make this work
 
 func help(){
 	fmt.Println(`Convert any base to any other
@@ -24,9 +31,9 @@ Options:
 	-o  add octal prefix to all integers
 	-Bx where x is the base of the integers
 	-Ox set the output to any base, also works with b, x and o
- 	-l  use the same characters for bases below and above 36
- 	-ax aligns output, X is an integer and aligns to the next highest multiple
- 	-s  split output at multiples of the alignment, requires -ax
+	-l  use the same characters for bases below and above 36
+	-ax aligns output, X is an integer and aligns to the next highest multiple
+	-s  split output at multiples of the alignment, requires -ax
 	-h  show this Help text`)
 	os.Exit(0)
 }
@@ -36,7 +43,7 @@ func getArguments() ([]string, []string) {
 	var numbers []string = make([]string, 0, 255)
 	//read input from pipe if it exists
 	if !term.IsTerminal(0) {
- 		bytes, _ := io.ReadAll(os.Stdin)
+		bytes, _ := io.ReadAll(os.Stdin)
 		lines := strings.Split((string(bytes)), "\n")
 		for i:=0; i<len(lines); i++ {
 			line := strings.Split(lines[i], " ")
@@ -104,7 +111,7 @@ func getBase(option string) int64 {
 	return base
 }
 
-func checkAlign(opt string, align *int, gotInt *bool) bool {
+func checkAlign(opt string, align *int, splitGotInt *bool) bool {
 	var alignment int64 = 0
 	if opt[:2] == "-a" {
 		alignment, _ = strconv.ParseInt(opt[2:], 0, 32)
@@ -117,6 +124,7 @@ func checkAlign(opt string, align *int, gotInt *bool) bool {
 	if alignment == 0 {
 		*align = 1
 	} else {
+		*splitGotInt = true
 		*align = int(alignment)
 	}
 	return true
@@ -172,7 +180,7 @@ func parser(options []string) (int, int64, bool, int, bool) {
 		llg.PrintError("Output base can't be 1 or less")
 	}
 	if split {
-		if splitGotInt {
+		if !splitGotInt {
 			llg.PrintError("Split needs align with an integer")
 		}
 	}
