@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"math/big"
 	"os"
 	"slices"
@@ -35,20 +34,18 @@ Options:
 func getArguments() ([]string, []string) {
 	var options []string = make([]string, 0, 5)
 	var numbers []string = make([]string, 0, 255)
+	var line string
+	var pipe string
+	var word string
 	//read input from pipe if it exists
-	if llg.HasPipe() {
-		bytes, _ := io.ReadAll(os.Stdin)
-		lines := strings.Split((string(bytes)), "\n")
-		for i:=0; i<len(lines); i++ {
-			line := strings.Split(lines[i], " ")
-			for j:=0; j<len(line); j++ {
-				if len(line[j]) == 0 {
-					continue
-				}
-				if line[j][0] == '-' {
-					options = append(options, strings.TrimSpace(line[j]))
+	if llg.GetPipe(&pipe) {
+		for _, line = range strings.Split(pipe, "\n") {
+			for _, word = range strings.Split(line, " ") {
+				if len(word) == 0 { continue }
+				if word[0] == '-' {
+					options = append(options, word)
 				} else {
-					numbers = append(numbers, strings.TrimSpace(line[j]))
+					numbers = append(numbers, word)
 				}
 			}
 		}
