@@ -1,0 +1,15 @@
+name: CI
+
+on:
+	push:
+		branches: [main]
+	pull_request:
+
+jobs:
+	test:
+		runs-on: ubuntu-slim
+
+		steps:
+		- uses: actions/checkout@v4
+		- name: Run test
+		run: ./build.sh -dev
