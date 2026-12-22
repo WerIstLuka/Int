@@ -11,6 +11,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+      - uses: awalsh128/cache-apt-pkgs-action@v2.0.0
+        with:
+          packages: golang
+          version: 1.0
       - name: Run test
         run: |
           sudo apt install golang -y
