@@ -86,7 +86,7 @@ if [ "$failed_tests" != "0" ]; then
 fi
 
 if [ "$1" == "-dev" ]; then
-	exit 1
+	exit 0
 fi
 
 #build releases
